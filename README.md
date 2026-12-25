@@ -1,3 +1,31 @@
+# Electric Field Simulator
+
+Open [simulation.html](simulation.html) in a modern browser. No build step, network connection or third-party library is required. To run locally over HTTP, use `python3 -m http.server 8126 --bind 127.0.0.1` and visit [the local preview](http://127.0.0.1:8126/).
+
+## Try it
+
+On phones and tablets, open **Controls** to switch between **Charges**, **Display** and **Tests**. Pinch the canvas to zoom and use two fingers to pan. You can keep interacting with the simulation while the controls are open.
+
+1. Choose **Probe** and move to the center of the default dipole. Voltage cancels there, while the two field contributions point in the same direction. Click to pin the reading.
+2. Enable **Equipotential lines** and **Voltage map** to see the zero-voltage boundary. A pinned probe highlights its own voltage contour in gold.
+3. Switch to **3D** and choose **Select**. Drag empty space to orbit. Drag the XYZ control to orbit in any tool mode, or click its axis labels for slightly elevated side views and a top view. The **Snap** switch under XYZ applies to both drag controls. It starts on and aligns the camera near 45° turns, top, side and isometric views. **Snap to grid** separately controls charge placement. Select a charge and use its floating slider to change its strength in 1µC steps. Drag for X and Y. Edit Z with the slider or number in the sidebar. **Grid Z** moves the measurement plane and defaults to −1.5 m. On narrow screens, tap **Controls** in the bottom toolbar to open the side panel.
+4. Use **Test charge** to release individual particles, **Fill grid** in 2D or **Fill volume** in 3D. Fill volume centers a 9 × 7 × 7 lattice in the viewport at the mean viewing depth of the sources. Zoom in before filling for closer spacing. Existing particles retain their positions when zooming. Pause and resume with the control next to Test charges.
+5. Use the link icon to copy source coordinates, strengths and the 2D/3D mode. A file link works only where the same local files exist. A hosted copy makes these links portable. Export PNG captures the canvas.
+
+## Model and implementation
+
+- [physics.js](physics.js) sums the Coulomb field and potential of fixed point charges in vacuum. Coordinates are meters and source strengths are microcoulombs. One grid interval spans 0.5 m. Potential is referenced to infinity. The probe reports undefined values at a nonzero source.
+- The 2D view displays the XY components at Z = 0. Probe magnitude includes all three components. The 3D camera uses orthographic projection. Field-line density is 4 in 2D and 2 in 3D. Field lines follow the normalized field using midpoint steps that shorten near sources. Line count is illustrative and limited for dense scenes. The tracer seeds from the polarity with greater total absolute charge. Finite sampling may miss some connections.
+- [render.js](render.js) shares 2D voltage samples between the color map and interpolated contours. Sampling resolution decreases during drags and in large scenes. In 3D the voltage cloud blends up to 24 samples per viewing ray, while purple contours sample horizontal slices at the charges’ heights. With more than three distinct source heights, the selected nonzero charge determines the slice, defaulting to the first nonzero source. A pinned probe highlights its own contour on Grid Z. 3D vectors sample a world-aligned lattice around the orbit focus. Spacing adjusts to zoom. Thickness and opacity use the full field magnitude, while projected length also depends on viewing angle. Circled dots point toward the viewer and circled crosses point away. When samples project close together, the strongest visible one takes priority. Color indicates local voltage. Charge glow scales with absolute charge and intensifies with the voltage map. Moving pulses indicate field direction only and respect reduced-motion preferences. The probe evaluates the model directly.
+- [lab.js](lab.js) caches field paths across camera movements and caches the background during particle animation. Test particles are independent +1 µC, 1 g tracers integrated in 3D with velocity Verlet at 1 ms per step. They run at quarter speed under normal frame rates and are removed within 0.085 m of a source or beyond 100 m from the origin.
+- Run `node --test tests/*.test.js` for numerical checks.
+
+## Original project archive
+
+The original project homepage is available at [about.html](about.html). The separate `offline/` and `conductors/` experiments and the p5.js documentation below describe earlier versions. Use the root simulator for the updated experience, including offline use.
+
+---
+
 <!--
 *** Thanks for checking out the Best-README-Template. If you have a suggestion
 *** that would make this better, please fork the repo and create a pull request

@@ -1,96 +1,267 @@
-<!DOCTYPE html>
-<html lang="en" dir="ltr">
-    <head>
-      <title>E-Field Simulation</title>
-      <meta charset="utf-8">
-      <link rel="stylesheet" href="simulation.css">
-      <meta name="viewport" content="user-scalable=no, initial-scale=1, maximum-scale=1, minimum-scale=1, width=device-width, height=device-height" />
-    </head>
-    <body oncontextmenu="rightClick(); return false">
-      <div class="popup" id="popup">
-        <div class="content">
-         <p class="close" onclick="closeHelp();">Close</p>
-         <h1 style="position: relative; top: 40px;">How to use</h1>
-         <div class="tutorial">
-          <img src="icons/doubleClick.png" class="desktop">
-          <img src="icons/1.png" class="mobile">
-           <p>Double click anywhere to create a charge.</p>
-          </div>
-         <div class="tutorial">
-           <img src="icons/slider.png" class="desktop">
-           <img src="icons/2.png" class="mobile">
-           <p>The slider underneath the charge can be used to adjust the magnitude and sign of that charge.</p>
-          </div>
-         <div class="tutorial">
-            <img src="icons/drag.png" class="desktop">
-            <img src="icons/3.png" class="mobile">
-            <p>Charges can also be dragged around the screen by clicking and dragging on them.</p>
-          </div>
-         <div class="tutorial">
-           <img src="icons/delete.png" class="desktop">
-           <img src="icons/4.png" class="mobile">
-           <p>You can right click on a charge to delete it. You can also click on the charge and hit the <kbd>Delete</kbd> key on your keyboard.</p>
-          </div>
-         <div class="tutorial">
-           <img src="icons/checkboxes.png">
-           <p>The checkboxes on the right side of the screen can be used to toggle the different features of the simulation that display different information about the electric field.</p>
-          </div>
-         <!-- <p>Double click anywhere to create a charge.  Charges can also be dragged around the screen by clicking and dragging on them.</p>
-         <p> The checkboxes on the right side of the screen can be used to toggle the different "modes" of the simulation that display different information about the electric field.</p>
-         <p>Test Charges</p> -->
-         <p>You can place test charges on the screen when the "Test Charge Mode" checkbox is toggled by clicking anywhere on the screen. Test charges will them move with accordance to the electric field that the onscreen charges create.</p>
-         <h1>Using Simulation in a Classroom</h1>
-         <p></p>
-         <p>
-           Teacher:
-           <ul>
-             <li>Insert images into class slides</li>
-             <li>Create discussions around why intuition differs from reality</li>
-             <li> <a href="#">Worksheet/guided questions</a> </li>
-           </ul>
-           Student:
-           <ul>
-             <li>Create charge configurations</li>
-             <li>Model problems in simulation</li>
-           </ul>
-         </p>
-         <h1>Report a bug</h1>
-         <p>tmburu@ithaca.edu</p>
-         created by: Ted Mburu<br>
-         <br>
-         Aknowlegements<br>
-         Dr. Colleen Countryman<br>
-         Dr. John Barr<br>
-         Dr. Doug Turnbull<br>
-         Ithaca College Physics Department<br>
-         Ithaca College IT<br>
- 
-         p5.js (<a href="https://p5js.org/" target="_blank">p5js.org</a>)<br>
-         Daniel Shiffman (<a href="https://www.youtube.com/user/shiffman/featured" target="_blank">The Coding Train</a>)<br>
- 
- 
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <link rel="icon" href="data:," />
+    <title>Electric Field Simulator</title>
+    <link rel="stylesheet" href="simulation.css" />
+  </head>
+  <body>
+    <main>
+      <section id="view">
+        <canvas
+          tabindex="0"
+          aria-label="Electric field. Drag a charge to move it. Use the controls to edit its coordinates."
+        ></canvas>
+        <div id="chargeControl" hidden>
+          <span>−</span>
+          <input
+            id="onCharge"
+            type="range"
+            min="-10"
+            max="10"
+            step="1"
+            aria-label="Selected charge in microcoulombs"
+          />
+          <span>+</span>
+          <button
+            id="deleteSelected"
+            data-i="trash"
+            aria-label="Delete selected charge"
+            title="Delete selected charge"
+          ></button>
         </div>
+        <div class="mode bar">
+          <button id="flat" data-i="plane">2D</button
+          ><button id="space" data-i="cube">3D</button>
+        </div>
+        <div class="bar zoom">
+          <button id="minus" data-i="minus" title="Zoom out"></button
+          ><output id="percent"></output
+          ><button id="plus" data-i="plus" title="Zoom in"></button><i></i
+          ><button id="fit" data-i="fit" title="Fit and center"></button>
+        </div>
+        <div id="notice" role="status"></div>
+        <div id="hint"></div>
+        <nav class="bar">
+          <button data-tool="select" data-i="select">Select</button>
+          <button data-tool="pan" data-i="hand">Pan</button>
+          <i></i>
+          <button data-tool="probe" data-i="probe">Probe</button>
+          <button data-tool="test" data-i="test">Test charge</button>
+          <button
+            id="settings"
+            data-i="settings"
+            aria-controls="controls"
+            aria-expanded="false"
+          >
+            Controls
+          </button>
+        </nav>
+        <div id="reading" hidden></div>
+        <div id="cameraControls" hidden>
+          <div
+            id="orientation"
+            role="group"
+            aria-label="3D camera"
+            title="Drag to orbit or select an axis"
+          >
+            <svg viewBox="-56 -56 112 112" aria-hidden="true">
+              <line />
+              <line />
+              <line />
+            </svg>
+            <button aria-label="View along X" title="X side view">X</button>
+            <button aria-label="View along Y" title="Y side view">Y</button>
+            <button aria-label="View along Z" title="Top view">Z</button>
+          </div>
+          <label id="snapViewLabel" title="Snap camera to common views"
+            >Snap<input
+              type="checkbox"
+              id="snapView"
+              aria-label="Snap camera to common views"
+              checked
+          /></label>
+        </div>
+        <div id="scale"></div>
+      </section>
+      <aside id="controls" aria-label="Controls" data-active="charges">
+        <div class="panelTop">
+          <div id="sections" role="group" aria-label="Control sections">
+            <button data-section="charges">Charges</button>
+            <button data-section="display">Display</button>
+            <button data-section="tests">Tests</button>
+          </div>
+          <div class="actions">
+            <button id="undo" title="Undo (Ctrl/⌘ Z)" data-i="undo"></button
+            ><button
+              id="redo"
+              title="Redo (Ctrl/⌘ Shift Z)"
+              data-i="redo"
+            ></button>
+            <button id="help" title="Help" data-i="help"></button>
+            <button
+              id="share"
+              data-i="share"
+              title="Copy link to charges"
+            ></button
+            ><button id="save" data-i="save" title="Export PNG">
+              <span>Export PNG</span>
+            </button>
+            <button id="close" title="Close controls" data-i="close"></button>
+          </div>
+        </div>
+        <div class="group" data-panel="charges">
+          <div class="heading">
+            <h2>Configuration</h2>
+            <button id="reset" title="Reset preset" data-i="reset"></button>
+          </div>
+          <button id="preset" aria-haspopup="dialog" aria-controls="picker">
+            <span id="preview"></span><span id="presetName"></span
+            ><b data-i="down"></b>
+          </button>
+        </div>
+        <div class="group" data-panel="charges">
+          <div class="heading">
+            <h2>Charges <small id="count"></small></h2>
+            <button id="clear">Clear all</button>
+          </div>
+          <div class="pair">
+            <button id="positive"><strong>+</strong> Positive</button
+            ><button id="negative"><strong>−</strong> Negative</button>
+          </div>
+          <div id="list"></div>
+          <div id="editor" hidden>
+            <label
+              >Charge Z (m)<input
+                type="number"
+                min="-100"
+                max="100"
+                step=".1"
+                id="z"
+            /></label>
+            <input
+              id="zSlide"
+              aria-label="Charge Z in meters"
+              type="range"
+              min="-3"
+              max="3"
+              step=".1"
+            />
+          </div>
+        </div>
+        <div class="group" data-panel="display">
+          <div class="heading"><h2>Display</h2></div>
+          <label id="sliceRow" hidden
+            >Grid Z (m)<input
+              id="slice"
+              type="range"
+              min="-3"
+              max="3"
+              step=".1"
+              value="-1.5" /><output id="height"></output
+          ></label>
+          <label data-i="lines"
+            >Field lines<input type="checkbox" id="lines" checked
+          /></label>
+          <label data-i="vectors"
+            >Field vectors<input type="checkbox" id="vectors"
+          /></label>
+          <label data-i="contour"
+            >Equipotential lines<input type="checkbox" id="contours"
+          /></label>
+          <label data-i="map"
+            >Voltage map<input type="checkbox" id="voltage"
+          /></label>
+          <div id="legend" hidden>
+            <span>−50 kV</span><span>0 V</span><span>+50 kV</span>
+          </div>
+          <label data-i="grid"
+            >Grid<input type="checkbox" id="grid" checked
+          /></label>
+          <label data-i="snap"
+            >Snap to grid<input type="checkbox" id="snap"
+          /></label>
+        </div>
+        <div class="group" data-panel="tests">
+          <div class="heading">
+            <h2>Test charges</h2>
+            <button id="pause" data-i="pause" title="Pause"></button>
+          </div>
+          <div class="pair">
+            <button id="fill" data-i="dots">
+              <span id="fillLabel">Fill grid</span></button
+            ><button id="remove">Clear</button>
+          </div>
+        </div>
+        <footer class="creator">created by: Ted Mburu</footer>
+      </aside>
+    </main>
+    <dialog id="picker" aria-labelledby="pickerTitle">
+      <div class="heading">
+        <h2 id="pickerTitle">Choose a configuration</h2>
+        <button
+          id="cancelPick"
+          data-i="close"
+          title="Close configurations"
+        ></button>
       </div>
-    </body>
-
-    <script src="p5.min.js"></script>
-    
-    <script src="variables.js"></script>
-    <script src="presetConfigs.js"></script>
-    <script src="checkbox.js"></script>
-    <script src="sidePanel.js"></script>
-    <script src="mouseKeyboardEvents.js"></script>
-    <script src="button.js"></script>
-    <script src="charge.js"> </script>
-    <script src="pointCharge.js"></script>
-    <script src="testCharge.js"></script>
-    <script src="contextMenu.js"></script>
-    <script src="equipotentialLines.js"></script>
-    <script src="voltage.js"></script>
-    <script src="fieldLines.js"></script>
-    <script src="fieldVectors.js"></script>
-    <script src="main.js"></script>
-    
-   
-   <!-- <script src="https://kit.fontawesome.com/5ab7058819.js" crossorigin="anonymous"></script> -->
+      <div id="choices"></div>
+    </dialog>
+    <dialog id="guide">
+      <div class="heading">
+        <h2>How to use the simulator</h2>
+        <button id="dismiss" data-i="close" title="Close"></button>
+      </div>
+      <p>
+        Select a charge and use its slider to adjust it in 1µC steps. Drag it to
+        change X and Y. Use the Z slider or number in Controls to change its
+        height. Double-click empty space to add a positive charge. Delete
+        removes the selection. Pinch or scroll to zoom. Move two fingers
+        together to pan.
+      </p>
+      <p>
+        In 3D, drag empty space to orbit. Use Pan to move the view. Drag the XYZ
+        control to orbit with any tool active. Click Z for a top view or X and Y
+        for slightly elevated side views. Snap aligns both ways of dragging to
+        nearby 45° turns, top, side and isometric views. Turn it off below the
+        axes to rotate freely.
+      </p>
+      <p>
+        Probe measures field and voltage on the XY grid. Click to pin a reading
+        or trace its voltage when equipotential lines are on. In 3D, Grid Z
+        moves the measurement plane and the gold contour for a pinned reading.
+        Purple contours pass through the heights of the charges. With more than
+        three heights, select a charge to see its slice. New charges and single
+        test particles start on this plane. Fill volume centers a lattice of
+        positive test charges in the current view. Zoom before filling to change
+        their spacing. Each grid square spans 0.5 m. In 2D, arrows and lines
+        show the in-plane field and elevated charges appear at their projected
+        positions.
+      </p>
+      <p>
+        Test charge releases a +1µC, 1 g particle from rest. Particles move in
+        three dimensions, ignore each other and disappear near sources. Time
+        runs at ¼ speed.
+      </p>
+      <p>
+        Field lines indicate direction. Their count scales with source strength.
+        Pulses show direction only. In 3D, thickness and brightness show field
+        strength. Arrows shorten as they turn toward or away from you. A circled
+        dot (⊙) points toward you and a circled cross (⊗) points away. Where
+        samples overlap, the stronger visible vector takes priority. Red and
+        blue tints show positive and negative voltage. The voltage cloud blends
+        samples along the viewing direction. Read numerical values with Probe.
+      </p>
+      <p>created by: Ted Mburu</p>
+      <a href="about.html">Original project and credits</a>
+    </dialog>
+    <script src="physics.js"></script>
+    <script src="render.js"></script>
+    <script src="lab.js"></script>
+  </body>
 </html>
